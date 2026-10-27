@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Margin Club — AI Finance Desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">◆</span>
+    <div>
+      <div class="brand-name">Margin Club</div>
+      <div class="brand-sub">AI multi-agent finance desk</div>
+    </div>
+  </div>
+  <div class="top-right">
+    <span class="model-badge" id="modelBadge">loading…</span>
+    <span class="pill pill-muted" id="netPill">LAN ready</span>
+  </div>
+</header>
+
+<div class="tape" id="tape"><div class="tape-track" id="tapeTrack"></div></div>
+
+<main class="layout">
+  <!-- ============ CONTROL PANEL ============ -->
+  <aside class="panel controls">
+    <div class="mode-switch">
+      <button class="mode-btn active" data-mode="single">Analyze</button>
+      <button class="mode-btn" data-mode="compare">Compare</button>
+      <button class="mode-btn" data-mode="backtest">Backtest</button>
+    </div>
+
+    <div id="singleControls">
+    <h2 class="panel-title">Analyze a stock</h2>
+
+    <label class="field-label">Ticker</label>
+    <input id="ticker" class="ticker-input" placeholder="AAPL" autocomplete="off" />
+    <div class="chips" id="presetChips">
+      <button class="chip" data-t="AAPL">AAPL</button>
+      <button class="chip" data-t="NVDA">NVDA</button>
+      <button class="chip" data-t="AMD">AMD</button>
+      <button class="chip" data-t="SOFI">SOFI</button>
+      <button class="chip" data-t="TSLA">TSLA</button>
+      <button class="chip" data-t="BTC-USD">BTC-USD</button>
+      <button class="chip" data-t="RELIANCE.NS">RELIANCE.NS</button>
+      <button class="chip" data-t="TCS.NS">TCS.NS</button>
+    </div>
+
+    <label class="field-label">Analysis date</label>
+    <input id="date" class="text-input" type="date" />
+
+    <label class="field-label">Analyst team</label>
+    <div class="analysts" id="analystList"></div>
+
+    <label class="field-label">Research depth
+      <span class="hint" title="More rounds = deeper bull/bear & risk debate, more API calls">ⓘ</span>
+    </label>
+    <div class="seg" id="depthSeg">
+      <button class="seg-btn active" data-d="1">Shallow</button>
+      <button class="seg-btn" data-d="2">Medium</button>
+      <button class="seg-btn" data-d="3">Deep</button>
+    </div>
+    <div class="note" style="margin-top:6px"><b>Medium &amp; Deep</b> use richer <b>Alpha Vantage</b> data (25/day limit); Shallow uses free yfinance.</div>
+
+    <label class="field-label">Alerts</label>
+    <div class="tg-row" id="tgRow">
+      <label class="tg-check"><input type="checkbox" id="tgToggle"> <span>📲 Telegram when done</span></label>
+      <button type="button" id="tgTest" class="tg-test">Test</button>
+    </div>
+
+    <button id="runBtn" class="run-btn">Run analysis ▸</button>
+    <div class="note">
+      Free Gemini tier: keep it lean (2 analysts, Shallow) for best reliability.
+      <br><b>Research/simulation only — not financial advice.</b>
+    </div>
+    </div><!-- /singleControls -->
+
+    <div id="compareControls" hidden>
+      <h2 class="panel-title">Compare two stocks</h2>
+      <label class="field-label">Stock A</label>
+      <input id="cmpA" class="ticker-input" placeholder="NVDA" autocomplete="off" />
+      <label class="field-label">Stock B</label>
+      <input id="cmpB" class="ticker-input" placeholder="AMD" autocomplete="off" />
+      <button id="compareBtn" class="run-btn">Compare ▸</button>
+      <div class="note">
+        Instant price &amp; fundamentals head-to-head — no API key or quota used.
+        Run the full AI desk on either from <b>Analyze</b> mode.
+      </div>
+    </div>
+
+    <div id="backtestControls" hidden>
+      <h2 class="panel-title">Backtest a strategy</h2>
+      <label class="field-label">Ticker</label>
+      <input id="btTicker" class="ticker-input" placeholder="AAPL" autocomplete="off" />
+      <div class="chips">
+        <button class="chip bt-chip" data-t="AAPL">AAPL</button>
+        <button class="chip bt-chip" data-t="NVDA">NVDA</button>
+        <button class="chip bt-chip" data-t="GC=F">GOLD</button>
+        <button class="chip bt-chip" data-t="EURUSD=X">EURUSD</button>
+        <button class="chip bt-chip" data-t="BTC-USD">BTC</button>
+      </div>
+      <label class="field-label">Strategy</label>
+      <select id="btStrategy" class="text-input">
+        <option value="sma">SMA crossover</option>
+        <option value="rsi">RSI mean-reversion</option>
+        <option value="buyhold">Buy &amp; hold</option>
+      </select>
+      <div class="chips bt-presets" id="btPresets">
+        <button class="chip" data-s="sma" data-p="fast:50,slow:200">Golden Cross</button>
+        <button class="chip" data-s="sma" data-p="fast:10,slow:30">Fast 10/30</button>
+        <button class="chip" data-s="rsi" data-p="period:14,low:30,high:70">RSI Classic</button>
+        <button class="chip" data-s="rsi" data-p="period:7,low:25,high:75">RSI Tight</button>
+      </div>
+      <div id="btParamsSma" class="bt-params">
+        <label class="field-label">Fast / Slow SMA</label>
+        <div class="bt-two"><input id="btFast" class="text-input" type="number" value="20" min="2">
+          <input id="btSlow" class="text-input" type="number" value="50" min="3"></div>
+      </div>
+      <div id="btParamsRsi" class="bt-params" hidden>
+        <label class="field-label">RSI period / buy&lt; / sell&gt;</label>
+        <div class="bt-three"><input id="btPeriod" class="text-input" type="number" value="14" min="2">
+          <input id="btLow" class="text-input" type="number" value="30">
+          <input id="btHigh" class="text-input" type="number" value="70"></div>
+      </div>
+      <label class="field-label">Date range</label>
+      <div class="bt-two"><input id="btStart" class="text-input" type="date">
+        <input id="btEnd" class="text-input" type="date"></div>
+      <label class="field-label">Starting cash ($)</label>
+      <input id="btCash" class="text-input" type="number" value="10000" min="100">
+      <button id="btRun" class="run-btn">Run backtest ▸</button>
+      <div class="note">Rule-based backtest — no AI cost. Works on stocks, forex &amp; gold.
+        <br><b>Past performance ≠ future. Simulation only — not advice.</b></div>
+    </div>
+
+    <h3 class="panel-title small">History</h3>
+    <div id="history" class="history"></div>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <section class="main">
+    <!-- hero -->
+    <div class="panel hero" id="hero">
+      <div class="hero-empty" id="heroEmpty">
+        <div class="hero-empty-icon">📈</div>
+        <h2>Pick a ticker and run the desk</h2>
+        <p>Four specialist AI analysts, a bull-vs-bear debate, a trader, and a risk team
+           produce a BUY / HOLD / SELL call with full reasoning.</p>
+      </div>
+      <div class="hero-result" id="heroResult" hidden>
+        <div class="hero-left">
+          <div class="hero-ticker" id="hTicker">—</div>
+          <div class="hero-company" id="hCompany"></div>
+          <div class="hero-meta" id="hMeta"></div>
+        </div>
+        <div class="hero-right">
+          <div class="decision-badge" id="decisionBadge">—</div>
+          <div class="hero-price" id="hPrice"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- stat tiles -->
+    <div class="stat-tiles" id="statTiles" hidden></div>
+
+    <!-- pipeline -->
+    <div class="panel pipeline-panel" id="pipelinePanel" hidden>
+      <div class="pipe-head">
+        <span class="panel-title small">Agent pipeline</span>
+        <span class="pipe-status" id="pipeStatus"></span>
+        <button id="cancelBtn" class="cancel-btn" hidden>✕ Cancel</button>
+      </div>
+      <div class="pipeline" id="pipeline"></div>
+    </div>
+
+    <!-- chart -->
+    <div class="panel chart-panel" id="chartPanel" hidden>
+      <div class="chart-head">
+        <span class="sec-title">Price</span>
+        <span class="range-sel" id="rangeSel">
+          <button data-r="1mo">1M</button>
+          <button data-r="3mo">3M</button>
+          <button class="active" data-r="6mo">6M</button>
+          <button data-r="1y">1Y</button>
+        </span>
+        <span class="chart-toggle" id="chartToggle">
+          <button class="ctg active" data-ct="candle">Candles</button>
+          <button class="ctg" data-ct="area">Area</button>
+        </span>
+      </div>
+      <div class="chart-wrap">
+        <div id="chartLegend" class="chart-legend"></div>
+        <div id="chart" class="chart"></div>
+      </div>
+      <div class="legend chart-foot"><i class="dot blue"></i>50 SMA <i class="dot gold"></i>200 SMA · green/red = volume</div>
+    </div>
+
+    <!-- reports -->
+    <div class="panel reports-panel" id="reportsPanel" hidden>
+      <div class="tabs" id="tabs"></div>
+      <div class="report-body" id="reportBody"></div>
+    </div>
+
+    <!-- compare view -->
+    <div class="panel compare-view" id="compareView" hidden>
+      <div class="cmp-empty" id="cmpEmpty">
+        <div class="hero-empty-icon">⚖️</div>
+        <h2>Compare two stocks head-to-head</h2>
+        <p>Enter two tickers on the left for an instant price-performance and
+           fundamentals showdown — valuation, growth, margins, risk.</p>
+      </div>
+      <div id="cmpResult" hidden>
+        <div class="cmp-badges" id="cmpBadges"></div>
+        <div class="panel-title small cmp-sec">Relative performance — 1Y (rebased to 100)</div>
+        <div id="cmpChart" class="chart"></div>
+        <div class="panel-title small cmp-sec">Strengths radar <span class="legend">higher = stronger on that axis</span></div>
+        <div id="cmpRadar" class="radar"></div>
+        <div class="panel-title small cmp-sec">Fundamentals head-to-head</div>
+        <div id="cmpTable" class="cmp-table-wrap"></div>
+      </div>
+    </div>
+
+    <!-- backtest view -->
+    <div class="panel backtest-view" id="backtestView" hidden>
+      <div class="cmp-empty" id="btEmpty">
+        <div class="hero-empty-icon">🧪</div>
+        <h2>Backtest a trading strategy</h2>
+        <p>Pick a ticker, date range, and strategy on the left to see how it would have
+           performed vs. buy-and-hold — with win rate, max drawdown, and an equity curve.
+           Works on stocks, forex, and gold.</p>
+      </div>
+      <div id="btResult" hidden>
+        <div class="hero-result" style="margin-bottom:16px">
+          <div class="hero-left">
+            <div class="hero-ticker" id="btTitle">—</div>
+            <div class="hero-meta" id="btMeta"></div>
+          </div>
+          <div class="hero-right">
+            <div class="decision-badge" id="btVerdict">—</div>
+            <div class="hero-price" id="btVerdictSub"></div>
+          </div>
+        </div>
+        <div class="stat-tiles" id="btTiles"></div>
+        <div class="panel-title small cmp-sec">Equity curve
+          <span class="legend"><i class="dot blue"></i>strategy <i class="dot gold"></i>buy &amp; hold</span></div>
+        <div id="btChart" class="chart"></div>
+        <div class="note" style="margin-top:8px">Past performance is not indicative of future
+          results. Simulation / research only — not financial advice.</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
