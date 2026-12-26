@@ -869,10 +869,15 @@ def api_backtest():
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "8080"))
-    ip = _lan_ip()
+    # Local only by default: there is no login, and /api/analyze spends your LLM
+    # quota. Set HOST=0.0.0.0 to reach it from your phone on a trusted Wi-Fi.
+    host = os.environ.get("HOST", "127.0.0.1")
     print("=" * 60)
     print("  TradingAgents dashboard is running")
     print(f"  On this PC:      http://localhost:{port}")
-    print(f"  On your phone:   http://{ip}:{port}   (same Wi-Fi)")
+    if host == "0.0.0.0":
+        print(f"  On your phone:   http://{_lan_ip()}:{port}   (same Wi-Fi)")
+    else:
+        print("  Network access is off (set HOST=0.0.0.0 to allow it)")
     print("=" * 60)
-    app.run(host="0.0.0.0", port=port, threaded=True, debug=False)
+    app.run(host=host, port=port, threaded=True, debug=False)
